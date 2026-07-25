@@ -56,6 +56,11 @@ export const RESTAURANTS: Restaurant[] = [
     name: "Ada",
     url: "https://www.adarestaurant.co.nz/book-a-table",
   },
+  {
+    id: "12110",
+    name: "San Ray",
+    url: "https://bookings.nowbookit.com/?accountid=4d72ad87-e703-45c0-9176-4a955eb968b9&venueid=12110&theme=light&colors=hex,4527a0",
+  }
   // https://api.nowbookit.com/bookings/get-schedule/venue/2091?date=2025-5-9&numofpeople=2
   // {
   //   id: "2091",
@@ -66,4 +71,4 @@ export const RESTAURANTS: Restaurant[] = [
 ];
 
 // Export individual IDs if needed
-export const RESTAURANT_IDS = RESTAURANTS.map(r => r.id); 
+export const RESTAURANT_IDS = RESTAURANTS.map(r => r.id);

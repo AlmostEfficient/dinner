@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "find-dinner-availability",
+      "type": "skill-md",
+      "description": "Check live table availability at the Auckland restaurants supported by dinner time.",
+      "url": "/.well-known/agent-skills/find-dinner-availability/SKILL.md",
+      "digest": "sha256:7cde3855bab842b72352b7ce9a054844792cd9c1b728ce3307328000efbcb310"
+    }
+  ]
+}

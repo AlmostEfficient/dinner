@@ -1,0 +1,15 @@
+# dinner time
+
+> check live table availability at a small list of Auckland restaurants by date and party size.
+
+## use this site
+
+- [restaurant catalogue](https://dinner.raza.lol/index.md): supported restaurants and venue IDs
+- [API guide](https://dinner.raza.lol/docs/api): read-only availability endpoint
+- [OpenAPI](https://dinner.raza.lol/openapi.json): machine-readable API description
+- [sitemap](https://dinner.raza.lol/sitemap.xml): public pages
+- [agent skill](https://dinner.raza.lol/.well-known/agent-skills/find-dinner-availability/SKILL.md): how to check availability
+
+Request the homepage with `Accept: text/markdown` for the catalogue. Browsers with WebMCP support can use `list_dinner_restaurants` and `check_dinner_availability`.
+
+Availability can change. Reservations are completed on each restaurant's booking site.
