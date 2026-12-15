@@ -16,7 +16,7 @@ import {
   type Restaurant,
 } from '@/app/const/restaurants'
 import { ArrowUpRight, ChevronDown, Heart, Mail, Phone, MessageSquare } from 'lucide-react'
-import { format, parseISO } from 'date-fns'
+import { format, isToday, parseISO } from 'date-fns'
 
 function Contacts({
   venue,
@@ -141,16 +141,30 @@ export function AvailabilityResults() {
     return a.rank - b.rank || a.distance - b.distance || favouriteOrder
   })
   if (error) return <p role="alert">{error}</p>
-  if (!matches.length) return <p className="py-8 text-center">No matching restaurants.</p>
+  if (!matches.length) {
+    return (
+      <section className="py-8 text-center" role="status">
+        <h2 className="mb-4 text-2xl font-semibold">i don't have that one yet 😭</h2>
+        <p className="text-muted-foreground">
+          <a href="https://instagram.com/ab_raza" className="underline">get dinner w/ me</a>{' '}
+          there and maybe i'll add it
+        </p>
+      </section>
+    )
+  }
+  const parsedDate = parseISO(date)
   return (
     <section aria-busy={isLoading}>
       <h2 className="flex items-center justify-between gap-2 py-2 text-sm font-semibold">
         <span>
-          {matches.length} {matches.length === 1 ? 'restaurant' : 'restaurants'}
+          {dinnerOnly ? 'dinner' : 'food'} for {numPeople},{' '}
+          {isToday(parsedDate)
+            ? `today, ${format(parsedDate, 'EEEE, MMMM d')}`
+            : format(parsedDate, 'EEEE, MMMM d').toLowerCase()}
         </span>
         <span className="text-xs font-medium text-muted-foreground" role="status">
           {isLoading ? (
-            'Checking times…'
+            'lemme see...'
           ) : hold ? (
             <button
               type="button"
@@ -355,7 +369,7 @@ const RestaurantCard = memo(function RestaurantCard({
                 {result?.error
                   ? 'Couldn’t check times. Try the booking page.'
                   : isLoading
-                    ? 'Checking times…'
+                    ? 'loading availability...'
                     : 'No online times for this search.'}
               </p>
             )

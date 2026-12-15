@@ -8,7 +8,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 const inter = Inter({ subsets: ["latin"] });
 
 const title = "dinner time";
-const description = "who’s got a table in auckland? pick a night, tell me how many and see who can fit you in.";
+const description = "can i get uhhhh... dinner reservation?";
 const origin = "https://dinner.raza.lol/";
 const image = {
   url: new URL("/og.png?v=2", origin).href,

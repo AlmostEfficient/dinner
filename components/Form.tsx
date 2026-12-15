@@ -78,13 +78,13 @@ export function AvailabilitySearchForm() {
               type="search"
               className="h-10 min-w-0 flex-1 outline-none placeholder:text-sm placeholder:text-muted-foreground"
               aria-label="Search restaurants"
-              placeholder="Restaurants"
+              placeholder="Where?"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </label>
           <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-            Dinner only
+            Show only dinner
             <Switch
               checked={dinnerOnly}
               onCheckedChange={(checked) => {

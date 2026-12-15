@@ -49,13 +49,14 @@ test('dinner includes named rooms and group dining, and only evening slots for a
 })
 
 test('group cards render prices and contact actions even without online slots', async () => {
+  let searchTerm = ''
   mock.module('../app/contexts/AvailabilityContext', () => ({
     useAvailability: () => ({
       date,
       numPeople: 8,
       results: [],
       favorites: [],
-      searchTerm: '',
+      searchTerm,
       dinnerOnly: true,
     }),
   }))
@@ -68,6 +69,11 @@ test('group cards render prices and contact actions even without online slots', 
   expect(html).toContain('Set menu $85 pp')
   expect(html).toContain('NZ$680')
   expect(html).toContain('8 guests · before drinks')
+  searchTerm = 'somewhere missing'
+  const empty = renderToStaticMarkup(createElement(AvailabilityResults)).replaceAll('&#x27;', "'")
+  expect(empty).toContain("i don't have that one yet 😭")
+  expect(empty).toContain('href="https://instagram.com/ab_raza"')
+  expect(empty).toContain("get dinner w/ me</a> there and maybe i'll add it")
 })
 
 test('preferred dinner previews show the closest three distinct times in chronological order', async () => {
