@@ -37,11 +37,11 @@ export function GET() {
             ],
             responses: {
               "200": {
-                description: "Available services and times reported by Now Book It.",
+                description: "Available services and times, with contact instructions or dinnerWalkIn where applicable.",
                 content: { "application/json": { schema: { type: "object" } } },
               },
               "400": { description: "Missing or invalid query parameters." },
-              "500": { description: "Availability provider was unavailable." },
+              "502": { description: "Availability provider was unavailable." },
             },
           },
         },

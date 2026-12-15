@@ -113,6 +113,7 @@ export interface BookingAvailabilityResponse {
   }
   
   export interface MinimalService {
+    serviceType?: string;
     name: string;
     times: MinimalTimeSlot[];
   }

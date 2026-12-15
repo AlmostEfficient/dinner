@@ -1,248 +1,211 @@
 'use client'
 
-import { MinimalService } from '@/app/types/api'
 import { useAvailability } from '@/app/contexts/AvailabilityContext'
 import { useAvailabilityFilter } from '@/hooks/useFilter'
-import { RESTAURANTS } from '@/app/const/restaurants'
-import { Heart } from 'lucide-react'
-import { useMemo } from 'react'
-import { isSameDay, format, parseISO } from 'date-fns'
-import type { RestaurantDinnerAvailability } from '@/app/types/availability'
+import {
+  RESTAURANTS,
+  bookingAdvice,
+  dinnerWalkIn,
+  foodBudget,
+  priceTier,
+  type Restaurant,
+} from '@/app/const/restaurants'
+import { ArrowUpRight, ChevronDown, Heart, Mail, Phone, MessageSquare } from 'lucide-react'
+import { format, parseISO } from 'date-fns'
 
-type PendingAvailability = RestaurantDinnerAvailability & { isPending?: boolean }
+function Contacts({ venue, date, people }: { venue: Restaurant; date: string; people: number }) {
+  const subject = encodeURIComponent(`Table for ${people} on ${format(parseISO(date), 'd MMMM yyyy')}`)
+  const sms = venue.id === '2091'
+  const Icon = sms ? MessageSquare : Phone
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium">
+      {venue.email && (
+        <a
+          className="inline-flex items-center gap-1.5 underline underline-offset-4"
+          href={`mailto:${venue.email}?subject=${subject}`}
+        >
+          <Mail size={15} />
+          Email
+        </a>
+      )}
+      {venue.phone && (
+        <a
+          className="inline-flex items-center gap-1.5 underline underline-offset-4"
+          href={`${sms ? 'sms' : 'tel'}:${venue.phone.replace(/^0/, '+64').replaceAll(' ', '')}`}
+        >
+          <Icon size={15} />
+          {sms ? 'Text' : 'Call'} {venue.phone}
+        </a>
+      )}
+    </div>
+  )
+}
 
 export function AvailabilityResults() {
   const {
     isLoading,
     error,
-    results: rawResults,
+    results,
     date,
     numPeople,
     dinnerOnly,
     searchTerm,
     favorites,
-    toggleFavorite
+    toggleFavorite,
   } = useAvailability()
-
-  const filteredResults = useAvailabilityFilter(rawResults, searchTerm, dinnerOnly)
-  const parsedDate = useMemo(() => {
-    const next = parseISO(date)
-    return isNaN(next.getTime()) ? new Date() : next
-  }, [date])
-
-  const handleToggleFavorite = (restaurantId: string) => {
-    toggleFavorite(restaurantId)
-  }
-
-  const sortedRestaurants = useMemo(() => {
-    return [...RESTAURANTS].sort((a, b) => {
-      const aIsFavorite = favorites.includes(a.id)
-      const bIsFavorite = favorites.includes(b.id)
-      if (aIsFavorite && !bIsFavorite) return -1
-      if (!aIsFavorite && bIsFavorite) return 1
-      return 0
-    })
-  }, [favorites])
-
-  const mergedResults = useMemo(() => {
-    const includePending = isLoading && rawResults.length > 0
-    const map = new Map(rawResults.map(r => [r.restaurantId, r]))
-
-    if (!includePending) {
-      return rawResults as PendingAvailability[]
-    }
-
-    return sortedRestaurants.map(r => {
-      const existing = map.get(r.id)
-      if (existing) return existing
-      return {
-        restaurantId: r.id,
-        restaurantName: r.name,
-        services: null,
-        error: null,
-        isPending: true,
-      } as const
-    }) as PendingAvailability[]
-  }, [isLoading, rawResults, sortedRestaurants])
-
-  const filteredMergedResults = useAvailabilityFilter(
-    mergedResults as RestaurantDinnerAvailability[],
-    searchTerm,
-    dinnerOnly
-  ) as PendingAvailability[]
-
-  if (error) {
-    return (
-      <p className="text-center text-destructive bg-destructive/20 p-3 rounded-md w-full max-w-md mt-4">
-        Error loading data: {error}
-      </p>
-    )
-  }
-
-  const hasFilteredResults = filteredMergedResults.length > 0;
-  const isSearching = searchTerm.trim().length > 0;
-  const showSearchLoading = isLoading && isSearching && !hasFilteredResults;
-
-  // Sort results: favorites first
-  const sortedResults = [...filteredMergedResults].sort((a, b) => {
-    const aIsFavorite = favorites.includes(a.restaurantId);
-    const bIsFavorite = favorites.includes(b.restaurantId);
-    if (aIsFavorite && !bIsFavorite) return -1; // a comes first
-    if (!aIsFavorite && bIsFavorite) return 1;  // b comes first
-    return 0; // Keep original order if both are fav/not fav
-  });
-
-  return (
-    <div className="w-full max-w-3xl space-y-6">
-  
-        {hasFilteredResults && (
-          <div className="flex flex-col items-center">
-            <h3 className="text-lg font-semibold">
-              {dinnerOnly ? 'dinner ' : 'food '} 
-              for {numPeople},{' '}
-            {isSameDay(parsedDate, new Date())
-              ? `today, ${format(parsedDate, 'EEEE, MMMM d')}`
-              : format(parsedDate, 'eeee, MMMM d').toLowerCase()}
-            </h3>
-          </div>
-        )}
-      
-      {showSearchLoading && (
-        <div className="flex items-center justify-center text-muted-foreground gap-2">
-          <div className="h-3 w-3 rounded-full border-b-2 border-primary animate-spin" />
-          lemme see...
-        </div>
-      )}
-
-      {!isLoading && !hasFilteredResults && (
-        <h2 className="text-2xl font-semibold mb-4 text-center">
-          i don't have that one yet 😭
-        </h2>
-      )}
-
-      {!isLoading && !hasFilteredResults && (
-        <>
-        <p className="text-center text-muted-foreground">
-          <a href="https://instagram.com/ab_raza" className="underline">get dinner w/ me</a> there and maybe i'll add it
-        </p>
-        </>
-
-      )}
-
-      {sortedResults.map(({ restaurantId, restaurantName, services, error: restaurantError, isPending }) => {
-        const restaurant = RESTAURANTS.find(r => r.id === restaurantId);
-        const isFavorite = favorites.includes(restaurantId);
-
-        return (
-          <AvailabilityResultCard
-            key={restaurantId}
-            restaurantId={restaurantId}
-            restaurantName={restaurantName}
-            restaurantUrl={restaurant?.url === null ? undefined : restaurant?.url}
-            services={services}
-            isFavorite={isFavorite}
-            onToggleFavorite={handleToggleFavorite}
-            dinnerOnly={dinnerOnly}
-          />
-        )
-      })}
-    </div>
+  const filtered = useAvailabilityFilter(results, searchTerm, dinnerOnly)
+  const byId = new Map(filtered.map((r) => [r.restaurantId, r]))
+  const matches = RESTAURANTS.filter((r) =>
+    r.name.toLowerCase().includes(searchTerm.trim().toLowerCase()),
   )
-}
-
-interface AvailabilityResultCardProps {
-  restaurantId: string;
-  restaurantName: string;
-  restaurantUrl?: string;
-  services: MinimalService[] | null;
-  restaurantError?: string;
-  isFavorite: boolean;
-  onToggleFavorite: (restaurantId: string) => void;
-  dinnerOnly: boolean;
-  isPending?: boolean;
-}
-
-function AvailabilityResultCard({
-  restaurantId,
-  restaurantName,
-  restaurantUrl,
-  services,
-  restaurantError,
-  isFavorite,
-  onToggleFavorite,
-  dinnerOnly,
-  isPending
-}: AvailabilityResultCardProps) {
-
-  const handleStarClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    e.stopPropagation(); // Prevent card click when clicking star
-    e.preventDefault(); // Prevent default link behavior if any
-    onToggleFavorite(restaurantId);
-  };
-
-  const CardContent = () => (
-    <div className="p-4 rounded-lg bg-card shadow-md space-y-3 relative">
-      <Heart
-        onClick={handleStarClick}
-        className={`absolute top-3 right-3 h-5 w-5 cursor-pointer ${isFavorite ? 'text-red-500 fill-red-500' : 'text-muted-foreground'}`}
-      />
-      <h3 className="text-xl font-medium mb-3 pr-8">{restaurantName}</h3>
-      {isPending ? (
-        <p className="text-sm text-muted-foreground italic flex items-center gap-2">
-          <span className="h-3 w-3 rounded-full border-b-2 border-primary animate-spin" />
-          loading availability...
-        </p>
-      ) : restaurantError ? (
-        <p className="text-sm text-destructive italic">Error: {restaurantError}</p>
-      ) : services && services.length > 0 ? (
-        <div className="space-y-3">
-          {services.map((service: MinimalService) => (
-            <ServiceTimes key={service.name} service={service} />
-          ))}
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground italic">No matching availability found for this date/party size{dinnerOnly ? ' (Dinner Only)' : ''}.</p>
-      )}
-    </div>
-  );
-
-  if (restaurantUrl) {
-    return (
-      <a href={restaurantUrl} target="_blank" rel="noopener noreferrer" className="block hover:opacity-90 transition-opacity">
-        <CardContent />
-      </a>
-    );
-  } else {
-    return <CardContent />;
+  const rank = (venue: Restaurant) => {
+    if (favorites.includes(venue.id)) return 0
+    if (byId.get(venue.id)?.services?.length) return 1
+    if (bookingAdvice(venue, date, numPeople) || dinnerWalkIn(venue, date, numPeople)) return 2
+    return 3
   }
-}
+  if (error) return <p role="alert">{error}</p>
+  if (!matches.length) return <p>No matching restaurants.</p>
 
-// Sub-component for service times
-function ServiceTimes({ service }: { service: MinimalService }) {
   return (
-    <div>
-      <h4 className="text-md font-medium mb-1.5">{service.name}</h4>
-      {service.times && service.times.length > 0 ? (
-        <ul className="grid grid-cols-3 gap-2">
-          {service.times.map((slot) => {
-            const isShared = slot.onlySharedTablesRemain;
-            const slotClasses = isShared 
-              ? 'bg-accent/90 text-accent-foreground hover:bg-accent' 
-              : 'bg-secondary text-secondary-foreground hover:bg-secondary/80';
-            return (
-              <li 
-                key={slot.time} 
-                className={`text-sm font-medium text-center py-1.5 px-3 rounded-md shadow-sm ${slotClasses}`}
-                title={isShared ? 'Shared table only' : ''}
-              >
-                {slot.name}{isShared ? '*' : ''}
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="text-sm text-muted-foreground italic">No times available for {service.name}.</p>
-      )}
-    </div>
+    <section className="w-full space-y-4" aria-busy={isLoading}>
+      <h2 className="text-center text-lg font-semibold">
+        {dinnerOnly ? 'dinner' : 'food'} for {numPeople},{' '}
+        {format(parseISO(date), 'EEEE, MMMM d').toLowerCase()}
+      </h2>
+      {matches
+        .sort((a, b) => rank(a) - rank(b))
+        .map((venue) => {
+          const budget = foodBudget(venue, numPeople)
+          const result = byId.get(venue.id)
+          const favorite = favorites.includes(venue.id)
+          const advice = bookingAdvice(venue, date, numPeople)
+          const showContact = advice || (venue.contactFrom && numPeople >= venue.contactFrom)
+          const walkIn = dinnerWalkIn(venue, date, numPeople)
+          const services = result?.services ?? []
+          const contacts = <Contacts venue={venue} date={date} people={numPeople} />
+          return (
+            <article
+              key={venue.id}
+              className="p-4 rounded-lg bg-card shadow-md space-y-3 border border-border/50"
+            >
+              <header className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-xl font-semibold">
+                    <a
+                      href={venue.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:underline"
+                    >
+                      {venue.name} <ArrowUpRight className="inline align-baseline" size={16} />
+                    </a>
+                  </h3>
+                  <div className="mt-1 flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+                    <span>{venue.area}</span>
+                    <span aria-hidden>·</span>
+                    <span className="font-semibold text-foreground">{priceTier(budget)}</span>
+                    <span>
+                      {budget.fixed ? 'Set menu ' : '~'}
+                      {budget.perHead} pp
+                    </span>
+                  </div>
+                </div>
+                <button
+                  className="p-2 -mr-2 -mt-1 cursor-pointer"
+                  aria-pressed={favorite}
+                  aria-label={`Favourite ${venue.name}`}
+                  onClick={() => toggleFavorite(venue.id)}
+                >
+                  <Heart
+                    size={21}
+                    className={favorite ? 'text-red-500 fill-red-500' : 'text-muted-foreground'}
+                  />
+                </button>
+              </header>
+              {showContact && (
+                <div className="space-y-2 rounded-md bg-muted p-3 text-sm">
+                  <p>{advice || venue.group}</p>
+                  {contacts}
+                </div>
+              )}
+              {!advice && (
+                <>
+                  {walkIn && <p className="text-sm font-medium">Walk in for dinner for {numPeople}.</p>}
+                  {services.length ? (
+                    <a
+                      className="block space-y-3"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      href={venue.url}
+                    >
+                      {services.map((service) => (
+                        <div key={service.name}>
+                          <h4 className="text-sm font-medium mb-1.5">{service.name}</h4>
+                          <ul className="grid grid-cols-3 gap-2">
+                            {service.times.map((slot) => (
+                              <li
+                                key={slot.time}
+                                className={`rounded-md py-1.5 text-center font-medium text-sm ${slot.onlySharedTablesRemain ? 'bg-accent/20' : 'bg-secondary/20'} hover:bg-secondary/35`}
+                              >
+                                {slot.name}
+                                {slot.onlySharedTablesRemain && '*'}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                      {services.some((s) => s.times.some((t) => t.onlySharedTablesRemain)) && (
+                        <p className="text-xs">* Shared tables only</p>
+                      )}
+                    </a>
+                  ) : (
+                    !(walkIn && dinnerOnly) && (
+                      <p className="text-sm text-muted-foreground">
+                        {result?.error
+                          ? 'Couldn’t check times. Try the booking page.'
+                          : !result && isLoading
+                            ? 'Checking times…'
+                            : 'No online times for this search.'}
+                      </p>
+                    )
+                  )}
+                </>
+              )}
+              <details className="group border-t pt-2 text-sm">
+                <summary className="flex cursor-pointer items-center justify-between font-medium">
+                  <span>
+                    Groups &amp; BYO
+                    {venue.contactFrom && !showContact && ` · Contact for ${venue.contactFrom}+`}
+                  </span>
+                  <ChevronDown size={16} className="group-open:rotate-180" />
+                </summary>
+                <div className="space-y-2 pt-3">
+                  {(!showContact || (advice && advice !== venue.group)) && <p>{venue.group}</p>}
+                  {venue.notes && <p>{venue.notes}</p>}
+                  <p>
+                    <strong>BYO</strong> · {venue.byo ?? 'Check with the restaurant'}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {budget.fixed ? 'Set menu' : 'Estimated food cost'} for {numPeople} · NZ
+                    {budget.total} before drinks.
+                  </p>
+                  {!showContact && contacts}
+                  <div className="flex gap-4 underline underline-offset-4">
+                    <a href={venue.url} target="_blank" rel="noopener noreferrer">
+                      Booking page
+                    </a>
+                    {venue.source && (
+                      <a href={venue.source} target="_blank" rel="noopener noreferrer">
+                        Venue details
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </details>
+            </article>
+          )
+        })}
+    </section>
   )
 }

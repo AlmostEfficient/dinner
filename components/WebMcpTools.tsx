@@ -23,7 +23,15 @@ type ModelContext = {
 const publicRestaurants = RESTAURANTS.map((restaurant) => ({
   id: restaurant.id,
   name: restaurant.name,
-  bookingUrl: restaurant.url ?? null,
+  bookingUrl: restaurant.url,
+  area: restaurant.area,
+  foodPerPersonNZD: restaurant.food,
+  setMenu: restaurant.setMenu,
+  groups: restaurant.group,
+  byo: restaurant.byo ?? "Check with the restaurant",
+  email: restaurant.email,
+  phone: restaurant.phone,
+  notes: restaurant.notes,
 }));
 
 const tools: Tool[] = [
@@ -46,7 +54,7 @@ const tools: Tool[] = [
     name: "check_dinner_availability",
     title: "Check dinner availability",
     description:
-      "Check live Now Book It availability for one supported Auckland restaurant, date, and party size.",
+      "Check live availability for one supported Auckland restaurant, date, and party size.",
     inputSchema: {
       type: "object",
       properties: {
@@ -62,7 +70,6 @@ const tools: Tool[] = [
         partySize: {
           type: "integer",
           minimum: 1,
-          maximum: 20,
           description: "Number of people.",
         },
       },
@@ -73,7 +80,7 @@ const tools: Tool[] = [
       const requested = typeof input.restaurant === "string" ? input.restaurant.trim().toLowerCase() : "";
       const date = typeof input.date === "string" ? input.date.trim() : "";
       const partySize =
-        typeof input.partySize === "number" ? Math.floor(input.partySize) : Number.NaN;
+        typeof input.partySize === "number" ? input.partySize : Number.NaN;
 
       const restaurant = RESTAURANTS.find(
         (candidate) =>
@@ -91,8 +98,8 @@ const tools: Tool[] = [
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         return { error: "Use a date in YYYY-MM-DD format." };
       }
-      if (!Number.isInteger(partySize) || partySize < 1 || partySize > 20) {
-        return { error: "Party size must be between 1 and 20." };
+      if (!Number.isSafeInteger(partySize) || partySize < 1) {
+        return { error: "Party size must be a positive whole number." };
       }
 
       const params = new URLSearchParams({
@@ -110,11 +117,9 @@ const tools: Tool[] = [
       }
 
       return {
-        restaurant: {
-          id: restaurant.id,
-          name: restaurant.name,
-          bookingUrl: restaurant.url ?? null,
-        },
+        restaurant: publicRestaurants.find(r => r.id === restaurant.id),
+        contact: body.contact,
+        dinnerWalkIn: body.dinnerWalkIn,
         date,
         partySize,
         services: body.services ?? [],

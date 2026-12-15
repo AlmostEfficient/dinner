@@ -7,7 +7,12 @@ export function GET() {
     const booking = restaurant.url
       ? `[booking page](${restaurant.url})`
       : "booking page unavailable";
-    return `- ${restaurant.name} (venue ID ${restaurant.id}), ${booking}`;
+    return [
+      `- ${restaurant.name} (venue ID ${restaurant.id}), ${booking}`,
+      `Estimated food per person NZD ${restaurant.food.join("–")} before drinks.`,
+      restaurant.group, restaurant.notes, `BYO · ${restaurant.byo ?? "Confirm with venue"}.`,
+      restaurant.email, restaurant.phone,
+    ].filter(Boolean).join(" ");
   }).join("\n");
 
   const markdown = `---
@@ -29,7 +34,7 @@ ${restaurants}
 
 \`GET https://dinner.raza.lol/api/getAvailability?venueId={id}&date=YYYY-MM-DD&numPeople={number}\`
 
-The response lists currently available services and times reported by Now Book It. See the [API description](https://dinner.raza.lol/docs/api).
+The response lists currently available services and times reported by the booking provider. See the [API description](https://dinner.raza.lol/docs/api).
 `;
 
   return new Response(markdown, {

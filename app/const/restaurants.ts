@@ -1,74 +1,330 @@
-interface Restaurant {
-  id: string;
-  name: string;
-  url?: string;
-  // Add more fields as needed
-}
+export type Restaurant = {
+  id: string // Stable dinner time ID, including when a venue changes provider
+  name: string
+  url: string
+  area: string
+  food: [number, number] // Estimated NZD per person, excluding drinks
+  setMenu?: { from: number; prices: [number, number]; through?: number }
+  group: string
+  notes?: string
+  byo?: string
+  email?: string
+  phone?: string
+  contactFrom?: number
+  source?: string
+} & ({ provider: 'nowbookit' } | { provider: 'resdiary' | 'sevenrooms'; providerId: string })
 
 export const RESTAURANTS: Restaurant[] = [
   {
-    id: "9643",
+    id: '9643',
+    setMenu: { from: 12, prices: [65, 65] },
     name: "Elmo's",
-    url: "https://www.elmos.co.nz/bookings",
+    area: 'Ponsonby',
+    provider: 'nowbookit',
+    url: 'https://www.elmos.co.nz/bookings',
+    food: [40, 60],
+    group: '12+ must share the $65 set menu. Email for 17+.',
+    notes: 'Tables for two are walk-in only Thursday to Saturday.',
+    contactFrom: 17,
+    email: 'hello@elmos.co.nz',
+    source: 'https://www.elmos.co.nz/s/Elmos-Set-Menu-l5n2.pdf',
   },
   {
-    id: "391",
+    id: '391',
     name: "Coco's Cantina",
-    url: "https://www.cocoscantina.co.nz/book-a-table",
+    area: 'K Road',
+    provider: 'nowbookit',
+    url: 'https://www.cocoscantina.co.nz/bookings',
+    food: [40, 60],
+    group: 'Book up to 12 online. Email for 13+ or for 12+ at happy hour.',
+    notes:
+      'Main room classics $60. Upstairs private room for 12–18, sharing menus $75–105. Stairs only.',
+    contactFrom: 13,
+    email: 'info@cocoscantina.co.nz',
+    source: 'https://www.cocoscantina.co.nz/menu',
   },
   {
-    id: "4465",
-    name: "Gemmayze Street",
-    url: "https://www.gemmayzestreet.co.nz/book",
+    id: '4465',
+    setMenu: { from: 7, prices: [85, 110], through: 13 },
+    name: 'Gemmayze Street',
+    area: 'K Road',
+    provider: 'nowbookit',
+    url: 'https://www.gemmayzestreet.co.nz/book',
+    food: [65, 110],
+    group:
+      'Email for 11+. Groups of 7+ share a set menu and pay one bill. Three courses $85 up to 13 guests, four courses $110.',
+    notes: 'À la carte or two courses for $65 up to 6. Private events seat 30–90.',
+    contactFrom: 11,
+    byo: 'No',
+    email: 'gemmayzestreet@gmail.com',
+    source: 'https://www.gemmayzestreet.co.nz/s/Gemmayze-St-events-May-2025.pdf',
   },
   {
-    id: "7400",
-    name: "Ooh-fa",
-    url: "https://oohfa.co.nz/bookings",
+    id: '7400',
+    setMenu: { from: 7, prices: [75, 75], through: 14 },
+    name: 'Ooh-fa',
+    area: 'Mt Eden',
+    provider: 'nowbookit',
+    url: 'https://oohfa.co.nz/Bookings',
+    food: [40, 60],
+    group: '7–14 guests share a $75 set menu over 2½ hours. Email for 11+.',
+    notes: '90 minutes for two, 2 hours for 3–6. Email dietary requirements ahead.',
+    contactFrom: 11,
+    email: 'hello@oohfa.co.nz',
+    source: 'https://oohfa.co.nz/group-dining',
   },
   {
-    id: "10184",
-    name: "Tempero",
-    url: "https://www.temperoakl.com/reserve",
-  },
-  // https://api.nowbookit.com/bookings/get-schedule/venue/3687?date=2025-5-11&numofpeople=1
-  {
-    id: "3687",
-    name: "Onslow",
-    url: "https://www.onslow.nz/reservations/",
-  },
-  // https://api.nowbookit.com/bookings/get-schedule/venue/7601?date=2025-5-1&numofpeople=1
-  // 7 people minimum
-  // {
-  //   id: "7601",
-  //   name: "Beau",
-  //   url: "https://beauponsonby.co.nz/bookings/",
-  // },
-  // https://api.nowbookit.com/bookings/get-schedule/venue/5672?date=2025-5-8&numofpeople=2
-  {
-    id: "5672",
-    name: "Atelier",
-    url: "https://www.atelierkrd.co.nz/reservations",
-  },
-  // https://api.nowbookit.com/bookings/get-schedule/venue/4052?date=2025-5-9&numofpeople=1
-  {
-    id: "4052",
-    name: "Ada",
-    url: "https://www.adarestaurant.co.nz/book-a-table",
+    id: '10184',
+    name: 'Tempero',
+    area: 'K Road',
+    provider: 'nowbookit',
+    url: 'https://www.temperoakl.com/reserve',
+    food: [65, 95],
+    group: 'Email for 8+ with dietary needs. A tailored sharing menu is required.',
+    notes:
+      'Exclusive hire seats 44. $40 per person card guarantee for late cancellations within 24 hours or no-shows.',
+    email: 'tempero.akl@gmail.com',
+    phone: '09 218 2011',
+    contactFrom: 8,
+    source: 'https://www.temperoakl.com/temperofoodmenu',
   },
   {
-    id: "12110",
-    name: "San Ray",
-    url: "https://bookings.nowbookit.com/?accountid=4d72ad87-e703-45c0-9176-4a955eb968b9&venueid=12110&theme=light&colors=hex,4527a0",
-  }
-  // https://api.nowbookit.com/bookings/get-schedule/venue/2091?date=2025-5-9&numofpeople=2
-  // {
-  //   id: "2091",
-  //   name: "Forest",
-  //   url: "https://www.forestrestaurant.co.nz/#:~:text=our%20current%20menu.-,Join%20us%20for%20dinner.,-We%20welcome%20walk"
-  // },
-  // Add more restaurants here
-];
+    id: '3687',
+    name: 'Onslow',
+    area: 'City Centre',
+    provider: 'sevenrooms',
+    providerId: 'onslow',
+    url: 'https://www.onslow.nz/reservations/',
+    food: [90, 135],
+    group: 'Online up to 12 Monday–Saturday or 22 Sunday. Email for 16+ and events.',
+    notes: 'Group menus available from 11 guests.',
+    byo: 'No, per Best Restaurants NZ',
+    email: 'functions@onslow.nz',
+    phone: '09 930 9123',
+    contactFrom: 16,
+    source: 'https://www.onslow.nz/menus/',
+  },
+  {
+    id: '5672',
+    name: 'Atelier',
+    area: 'K Road',
+    provider: 'nowbookit',
+    url: 'https://www.atelierkrd.co.nz/reservations',
+    food: [60, 85],
+    group: 'Book up to 12 online. Call or email for 13+ or functions.',
+    notes: 'Tasting menu $85. Book up to three months ahead and add dietary needs in the notes.',
+    byo: 'No, per Best Restaurants NZ',
+    phone: '027 269 9306',
+    contactFrom: 13,
+    email: 'bookings@atelierkrd.co.nz',
+    source: 'https://www.atelierkrd.co.nz/menu',
+  },
+  {
+    id: '4052',
+    setMenu: { from: 8, prices: [85, 85] },
+    name: 'Ada',
+    area: 'Grey Lynn',
+    provider: 'resdiary',
+    providerId: 'AdaRestaurant',
+    url: 'https://www.adarestaurant.co.nz/book-a-table',
+    food: [65, 85],
+    group: 'Email or call for 8+. The $85 sharing menu is required.',
+    notes: 'Two-hour tables. Street parking only.',
+    byo: 'No, per Best Restaurants NZ',
+    contactFrom: 8,
+    email: 'bookings@adarestaurant.co.nz',
+    phone: '09 266 8368',
+    source: 'https://www.adarestaurant.co.nz/menu',
+  },
+  {
+    id: '12110',
+    name: 'San Ray',
+    area: 'Ponsonby',
+    provider: 'nowbookit',
+    url: 'https://bookings.nowbookit.com/?accountid=4d72ad87-e703-45c0-9176-4a955eb968b9&venueid=12110',
+    food: [55, 80],
+    group: 'Set menu available for 8+. Email or call for 9+. Private dining room seats up to 18.',
+    notes: 'Dinner Tuesday–Saturday. Monday by request.',
+    contactFrom: 9,
+    email: 'hello@sanray.nz',
+    phone: '09 360 0486',
+    source: 'https://sanray.nz/',
+  },
+  {
+    id: '4812',
+    name: 'Bar Magda',
+    area: 'Newton',
+    provider: 'nowbookit',
+    url: 'https://www.barmagda.co.nz/reservations',
+    food: [65, 88],
+    group: 'Email for 11+. Two-hour tables. Private room seats 30 or 50 with the bistro.',
+    byo: 'Wine Sunday and Monday. Under 10 guests pay $15 each, waived with the feast. For 10+, set menu and $10 each. Wine clubs of 10+ can also arrange Wednesday or Thursday with the feast and $15 corkage each.',
+    contactFrom: 11,
+    email: 'hi@barmagda.co.nz',
+    phone: '021 127 9377',
+    source: 'https://www.barmagda.co.nz/byo-restaurant',
+  },
+  {
+    id: '7601',
+    name: 'Beau',
+    area: 'Ponsonby',
+    provider: 'nowbookit',
+    url: 'https://www.beauponsonby.co.nz/bookings/',
+    food: [55, 80],
+    group:
+      'Thursday–Saturday dinner bookings start at 7. Smaller groups can walk in. Set menus offered for 9+. Email for 11+.',
+    contactFrom: 11,
+    email: 'kiaora@beauponsonby.co.nz',
+    notes:
+      'Limited Tuesday and Wednesday bookings. Private dining seats 22 comfortably or 25 at a squeeze.',
+    source: 'https://www.beauponsonby.co.nz/private-dining',
+  },
+  {
+    id: '2091',
+    name: 'Forest',
+    area: 'Mt Eden',
+    provider: 'nowbookit',
+    url: 'https://www.forestrestaurant.co.nz/',
+    food: [50, 75],
+    group:
+      'Email or text for 7+. Vegetarian sharing plates with vegan and gluten-free options. Book a month ahead.',
+    notes:
+      'Thursday–Saturday. Tables for 1 hour 45 minutes. $50 per person for no-shows or cancellations within 12 hours.',
+    contactFrom: 7,
+    email: 'hello@forestrestaurant.co.nz',
+    phone: '021 0901 3352',
+    source: 'https://www.forestrestaurant.co.nz/faqs',
+  },
+  {
+    id: '4046',
+    setMenu: { from: 8, prices: [60, 60], through: 15 },
+    name: 'Pici',
+    area: 'K Road',
+    provider: 'nowbookit',
+    url: 'https://www.picipasta.co.nz/bookings',
+    food: [40, 60],
+    group: 'Email for 8–15 guests. The three-course set menu is $60 per person.',
+    email: 'ciao@picipasta.co.nz',
+    contactFrom: 8,
+  },
+  {
+    id: '14925',
+    name: 'Den Ramen Bar',
+    area: 'Newton',
+    provider: 'nowbookit',
+    url: 'https://www.denramen.co.nz/bookings-page',
+    food: [26, 40],
+    group: 'Email for 5+. Larger groups may be seated at the bar.',
+    notes: '60 minutes for ramen or 90 minutes with snacks. Some seats are held for walk-ins.',
+    contactFrom: 5,
+    email: 'slurp@denramen.co.nz',
+    source: 'https://www.denramen.co.nz/fooddrinks',
+  },
+  {
+    id: '8016',
+    setMenu: { from: 11, prices: [120, 130] },
+    name: 'Bossi',
+    url: 'https://www.bossi.co.nz/#booking',
+    provider: 'nowbookit',
+    area: 'City Centre',
+    food: [65, 100],
+    contactFrom: 11,
+    group:
+      'Email for 11+. $120 or $130 set menu for 11+. Private mezzanine seats 11–36 with a minimum spend. Full venue hire is available.',
+    byo: 'No, per Best Restaurants NZ',
+    email: 'info@bossi.co.nz',
+    phone: '09 948 0906',
+    source: 'https://www.bossi.co.nz/restaurantmenu/setmenu',
+  },
+  {
+    id: '13584',
+    name: 'Apéro',
+    url: 'https://www.apero.co.nz/reservations',
+    provider: 'nowbookit',
+    area: 'K Road',
+    food: [45, 75],
+    group: 'Book online for up to 6. Email or call for 7–38 guests.',
+    notes:
+      'Card required for 5+. Same-day online bookings close at 4:30 pm. Call for tables after that.',
+    email: 'info@apero.co.nz',
+    phone: '09 373 4778',
+    contactFrom: 7,
+    source: 'https://www.apero.co.nz/food',
+  },
+  {
+    id: '4360',
+    setMenu: { from: 6, prices: [150, 150] },
+    name: 'Mr Morris',
+    url: 'https://www.mrmorris.nz/reservations/',
+    provider: 'nowbookit',
+    area: 'Britomart',
+    food: [65, 110],
+    contactFrom: 8,
+    group:
+      'Call or email for 8+. The $150 Kitchen Experience menu applies to groups of 6+. Email for details or to book private dining for up to 28 seated.',
+    notes: 'Some bookings require a $40 per person card hold.',
+    byo: 'No, per Best Restaurants NZ',
+    email: 'eat@mrmorris.nz',
+    phone: '09 869 5522',
+    source: 'https://www.mrmorris.nz/private-dining/',
+  },
+  {
+    id: '2692',
+    setMenu: { from: 8, prices: [110, 110] },
+    name: 'Cazador',
+    url: 'https://www.cazador.co.nz/restaurant',
+    provider: 'nowbookit',
+    area: 'Dominion Road',
+    food: [60, 90],
+    contactFrom: 17,
+    group:
+      'Call for 17+. The $110 seven-course Feast menu applies to groups of 8+. Ask about vegetarian options in advance.',
+    email: 'reservations@cazador.co.nz',
+    phone: '09 620 8730',
+  },
+  {
+    id: '12501',
+    setMenu: { from: 8, prices: [95, 125] },
+    name: 'The Wine Room',
+    url: 'https://bookings.nowbookit.com/?accountid=381b3c5f-9942-409b-98d3-40c0821bf081&venueid=12501',
+    provider: 'nowbookit',
+    area: 'Freemans Bay',
+    food: [60, 110],
+    group:
+      '$95 or $125 sharing menu for 8+. Call for 11+. Email for private dining. Private dining seats up to 20, with up to 30 seated for full venue hire.',
+    phone: '09 302 1921',
+    email: 'events@thewineroom.nz',
+    contactFrom: 11,
+    source: 'https://www.thewineroom.nz/pages/restaurant-menu',
+  },
+]
 
-// Export individual IDs if needed
-export const RESTAURANT_IDS = RESTAURANTS.map(r => r.id);
+export const RESTAURANT_IDS = RESTAURANTS.map((r) => r.id)
+
+export function foodBudget(r: Restaurant, people: number) {
+  const set = r.setMenu
+  const applies = set && people >= set.from && (!set.through || people <= set.through)
+  const [low, high] = applies ? set.prices : r.food
+  const cost = (n: number) => (low === high ? '$' + low * n : '$' + low * n + '–$' + high * n)
+  return { low, high, perHead: cost(1), total: cost(people), fixed: Boolean(applies) }
+}
+
+export function priceTier({ low, high }: { low: number; high: number }) {
+  const midpoint = (low + high) / 2
+  return midpoint < 40 ? '$' : midpoint < 65 ? '$$' : midpoint < 90 ? '$$$' : '$$$$'
+}
+
+// These weekday rules use the venue's calendar date, independent of the viewer's timezone.
+export function bookingAdvice(r: Restaurant, date: string, people: number) {
+  const day = new Date(date).getUTCDay()
+  if (r.id === '3687' && people > 12 && people < 16 && day !== 0) {
+    return 'Call for more than 12 guests Monday–Saturday.'
+  }
+  if (r.id === '3687' && day === 0 && people <= 22) return
+  if (r.contactFrom && people >= r.contactFrom) return r.group
+}
+
+export function dinnerWalkIn(r: Restaurant, date: string, people: number) {
+  const day = new Date(date).getUTCDay()
+  return day >= 4 && ((r.id === '9643' && people === 2) || (r.id === '7601' && people < 7))
+}

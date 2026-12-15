@@ -1,12 +1,12 @@
 const DOC = `# dinner time public API
 
-The public API checks live Now Book It availability for the restaurants supported by dinner time. It is read-only and does not make reservations.
+The public API checks live availability through Now Book It, ResDiary and SevenRooms for the restaurants supported by dinner time. It is read-only and does not make reservations.
 
 ## availability
 
 \`GET /api/getAvailability?venueId={id}&date=YYYY-MM-DD&numPeople={number}\`
 
-The response contains available services and time slots. Use \`list_dinner_restaurants\` through WebMCP or [the Markdown catalogue](/index.md) to find supported venue IDs.
+The response contains available services and time slots. A contact object gives direct booking instructions for groups. When dinnerWalkIn is true, guests can walk in for dinner. Use \`list_dinner_restaurants\` through WebMCP or [the Markdown catalogue](/index.md) to find supported venue IDs.
 
 Availability can change. Complete any reservation on the restaurant's own booking page.
 

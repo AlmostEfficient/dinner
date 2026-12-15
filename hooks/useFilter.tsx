@@ -1,37 +1,30 @@
-// hooks/useAvailabilityFilter.ts
 import { useMemo } from 'react'
 import type { RestaurantDinnerAvailability } from '@/app/types/availability'
+import type { MinimalService } from '@/app/types/api'
+
+export function dinnerServices(services: MinimalService[]) {
+  return services.flatMap((service) => {
+    // All-day services can include both lunch and dinner under the same name.
+    if (service.serviceType === 'AllDay') {
+      const times = service.times.filter((slot) => {
+        const hour = /(?:^|T)(\d{1,2}):/.exec(slot.time)?.[1]
+        return hour && Number(hour) >= 17
+      })
+      return times.length ? [{ ...service, times }] : []
+    }
+    return /dinner|evening/i.test(service.serviceType || service.name) ? [service] : []
+  })
+}
 
 export function useAvailabilityFilter(
   availability: RestaurantDinnerAvailability[],
   searchTerm: string,
-  dinnerOnly: boolean
+  dinnerOnly: boolean,
 ) {
   return useMemo(() => {
-    let results = [...availability] // Create a new array to avoid mutations
-
-    if (searchTerm.trim()) {
-      const lowerSearchTerm = searchTerm.trim().toLowerCase()
-      results = results.filter(item =>
-        item.restaurantName.toLowerCase().includes(lowerSearchTerm)
-      )
-    }
-
-    if (dinnerOnly) {
-      results = results.map(item => {
-        if (!item.services) return { ...item, services: null }
-
-        const dinnerServices = item.services.filter(service =>
-          service.name.toLowerCase().includes('dinner') || 
-          service.name.toLowerCase().includes('evening')
-        )
-
-        return dinnerServices.length > 0 || item.error
-          ? { ...item, services: dinnerServices.length > 0 ? dinnerServices : null }
-          : null
-      }).filter((item): item is RestaurantDinnerAvailability => item !== null)
-    }
-
-    return results
+    const query = searchTerm.trim().toLowerCase()
+    return availability
+      .filter((r) => r.restaurantName.toLowerCase().includes(query))
+      .map((r) => (dinnerOnly && r.services ? { ...r, services: dinnerServices(r.services) } : r))
   }, [availability, searchTerm, dinnerOnly])
 }
