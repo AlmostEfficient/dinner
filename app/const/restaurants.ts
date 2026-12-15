@@ -4,19 +4,26 @@ export type Restaurant = {
   url: string
   area: string
   food: [number, number] // Estimated NZD per person, excluding drinks
-  setMenu?: { from: number; prices: [number, number]; through?: number }
+  setMenu?: { from: number; prices: [number, number]; through?: number; after?: [number, number] }
   group: string
   notes?: string
   byo?: string
   email?: string
   phone?: string
+  groupUrl?: string
   contactFrom?: number
   source?: string
-} & ({ provider: 'nowbookit' } | { provider: 'resdiary' | 'sevenrooms'; providerId: string })
+} & (
+  | { provider: 'nowbookit'; accountId: string }
+  | { provider: 'resdiary'; providerId: string; widgetId?: string }
+  | { provider: 'tablebuzz'; providerId: string }
+  | { provider: 'sevenrooms'; providerId: string }
+)
 
 export const RESTAURANTS: Restaurant[] = [
   {
     id: '9643',
+    accountId: 'b4527aa6-694c-40f9-b9ec-b81894638b42',
     setMenu: { from: 12, prices: [65, 65] },
     name: "Elmo's",
     area: 'Ponsonby',
@@ -30,7 +37,25 @@ export const RESTAURANTS: Restaurant[] = [
     source: 'https://www.elmos.co.nz/s/Elmos-Set-Menu-l5n2.pdf',
   },
   {
+    id: 'bali-nights',
+    name: 'Bali Nights',
+    area: 'Ponsonby',
+    provider: 'tablebuzz',
+    providerId: '83fc2acb-0969-46ef-ab7c-8a431aaf86ab',
+    url: 'https://www.balinights.co/contact',
+    food: [24, 32],
+    notes: 'The $60 Balinese or vegan rijsttafel feeds 2–3. Nasi campur $25.',
+    byo: '$10 per wine bottle or six-pack, $5 per soju bottle. One per person with a main. 90 minutes.',
+    group: 'Request a group booking for 8+. One long table seats up to 25.',
+    contactFrom: 8,
+    groupUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSewzwOlk82VCcolJj8meM9UYq7O8RqjpikfbYHKn737edtVyw/viewform',
+    email: 'hello@balinights.co',
+    phone: '021 066 0015',
+    source: 'https://www.balinights.co/s/Bali-Nights-2026.pdf',
+  },
+  {
     id: '391',
+    accountId: '6d249e01-be52-421c-a01a-638d2608efb7',
     name: "Coco's Cantina",
     area: 'K Road',
     provider: 'nowbookit',
@@ -44,8 +69,26 @@ export const RESTAURANTS: Restaurant[] = [
     source: 'https://www.cocoscantina.co.nz/menu',
   },
   {
+    id: 'java',
+    name: 'Java',
+    area: 'K Road',
+    provider: 'tablebuzz',
+    providerId: 'f1082235-0c6b-4314-81d9-416942fdd2ee',
+    url: 'https://www.itsjava.co/bookings',
+    food: [23, 30],
+    notes: 'Chicken nasi goreng $22.50 or beef rendang fried rice $28.',
+    byo: 'One bottle or six-pack per person with food. 90 minutes.',
+    group: 'For 8+, submit a group request and wait for email confirmation.',
+    contactFrom: 8,
+    groupUrl: 'https://forms.gle/ziTfFWPrwc2HbH78A',
+    email: 'hello@itsjava.co',
+    phone: '021 144 9994',
+    source: 'https://www.itsjava.co/s/Java-Menu-2026.pdf',
+  },
+  {
     id: '4465',
-    setMenu: { from: 7, prices: [85, 110], through: 13 },
+    accountId: 'e8dc4ce1-3dfc-479d-a8fa-870705e8ec0a',
+    setMenu: { from: 7, prices: [85, 110], through: 13, after: [110, 110] },
     name: 'Gemmayze Street',
     area: 'K Road',
     provider: 'nowbookit',
@@ -60,7 +103,22 @@ export const RESTAURANTS: Restaurant[] = [
     source: 'https://www.gemmayzestreet.co.nz/s/Gemmayze-St-events-May-2025.pdf',
   },
   {
+    id: 'gojo',
+    name: 'Gojo Ethiopian Eatery',
+    area: 'New Lynn',
+    provider: 'resdiary',
+    providerId: 'gojoethiopianeatery',
+    url: 'https://gojoeatery.co.nz/reservation/',
+    food: [22, 30],
+    notes: 'Red lentil stew $22, chicken stew $28 or a vegan platter $30.',
+    group: 'The $85 vegan platter serves three. Contact Gojo for larger groups.',
+    email: 'gojoeatery@gmail.com',
+    phone: '022 676 5798',
+    source: 'https://gojoeatery.co.nz/menu/',
+  },
+  {
     id: '7400',
+    accountId: '0fc786ea-ab6f-4730-ad43-974c4dae310d',
     setMenu: { from: 7, prices: [75, 75], through: 14 },
     name: 'Ooh-fa',
     area: 'Mt Eden',
@@ -74,7 +132,23 @@ export const RESTAURANTS: Restaurant[] = [
     source: 'https://oohfa.co.nz/group-dining',
   },
   {
+    id: 'kiss-kiss',
+    name: 'Kiss Kiss',
+    area: 'Balmoral',
+    provider: 'tablebuzz',
+    providerId: '81317ef4-1dca-4bb1-bacd-21791fa30308',
+    url: 'https://www.kisskisseatery.com/booking/',
+    food: [20, 30],
+    notes: 'Lemongrass chicken rice $19.90. Chicken pad see ew $24.90.',
+    group: 'Book up to 20 online. Email for 21+.',
+    contactFrom: 21,
+    email: 'kisskisseatery@outlook.com',
+    phone: '09 600 3076',
+    source: 'https://www.kisskisseatery.com/menu/',
+  },
+  {
     id: '10184',
+    accountId: '20a1541c-40be-459c-98c4-54b30d80f36b',
     name: 'Tempero',
     area: 'K Road',
     provider: 'nowbookit',
@@ -106,6 +180,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '5672',
+    accountId: '844d9152-1509-4ef0-856d-66d3b5d760c9',
     name: 'Atelier',
     area: 'K Road',
     provider: 'nowbookit',
@@ -126,6 +201,7 @@ export const RESTAURANTS: Restaurant[] = [
     area: 'Grey Lynn',
     provider: 'resdiary',
     providerId: 'AdaRestaurant',
+    widgetId: '12502',
     url: 'https://www.adarestaurant.co.nz/book-a-table',
     food: [65, 85],
     group: 'Email or call for 8+. The $85 sharing menu is required.',
@@ -138,6 +214,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '12110',
+    accountId: '4d72ad87-e703-45c0-9176-4a955eb968b9',
     name: 'San Ray',
     area: 'Ponsonby',
     provider: 'nowbookit',
@@ -152,6 +229,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '4812',
+    accountId: '62045232-8b36-4080-b5c1-9c86c637aaea',
     name: 'Bar Magda',
     area: 'Newton',
     provider: 'nowbookit',
@@ -166,6 +244,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '7601',
+    accountId: '4dc36789-abaa-4e2d-9208-c0b3f0ca7601',
     name: 'Beau',
     area: 'Ponsonby',
     provider: 'nowbookit',
@@ -181,6 +260,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '2091',
+    accountId: '098703f1-0041-41b9-936c-97d84639e1e4',
     name: 'Forest',
     area: 'Mt Eden',
     provider: 'nowbookit',
@@ -197,6 +277,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '4046',
+    accountId: '0fc786ea-ab6f-4730-ad43-974c4dae310d',
     setMenu: { from: 8, prices: [60, 60], through: 15 },
     name: 'Pici',
     area: 'K Road',
@@ -209,6 +290,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '14925',
+    accountId: '0fc786ea-ab6f-4730-ad43-974c4dae310d',
     name: 'Den Ramen Bar',
     area: 'Newton',
     provider: 'nowbookit',
@@ -222,6 +304,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '8016',
+    accountId: 'eea76ecb-227d-4948-acae-864b596fecd6',
     setMenu: { from: 11, prices: [120, 130] },
     name: 'Bossi',
     url: 'https://www.bossi.co.nz/#booking',
@@ -238,6 +321,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '13584',
+    accountId: '80773011-9a3c-486f-9a2f-e8272b637d20',
     name: 'Apéro',
     url: 'https://www.apero.co.nz/reservations',
     provider: 'nowbookit',
@@ -253,6 +337,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '4360',
+    accountId: 'fc15b787-1757-4aa7-8160-b390b6776ea2',
     setMenu: { from: 6, prices: [150, 150] },
     name: 'Mr Morris',
     url: 'https://www.mrmorris.nz/reservations/',
@@ -270,6 +355,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '2692',
+    accountId: '4d72ad87-e703-45c0-9176-4a955eb968b9',
     setMenu: { from: 8, prices: [110, 110] },
     name: 'Cazador',
     url: 'https://www.cazador.co.nz/restaurant',
@@ -284,6 +370,7 @@ export const RESTAURANTS: Restaurant[] = [
   },
   {
     id: '12501',
+    accountId: '381b3c5f-9942-409b-98d3-40c0821bf081',
     setMenu: { from: 8, prices: [95, 125] },
     name: 'The Wine Room',
     url: 'https://bookings.nowbookit.com/?accountid=381b3c5f-9942-409b-98d3-40c0821bf081&venueid=12501',
@@ -303,10 +390,16 @@ export const RESTAURANT_IDS = RESTAURANTS.map((r) => r.id)
 
 export function foodBudget(r: Restaurant, people: number) {
   const set = r.setMenu
-  const applies = set && people >= set.from && (!set.through || people <= set.through)
-  const [low, high] = applies ? set.prices : r.food
-  const cost = (n: number) => (low === high ? '$' + low * n : '$' + low * n + '–$' + high * n)
-  return { low, high, perHead: cost(1), total: cost(people), fixed: Boolean(applies) }
+  const prices =
+    set && people >= set.from
+      ? set.through && people > set.through
+        ? set.after
+        : set.prices
+      : undefined
+  const [low, high] = prices ?? r.food
+  const amount = (value: number) => '$' + value.toLocaleString('en-NZ')
+  const cost = (n: number) => (low === high ? amount(low * n) : amount(low * n) + '–' + amount(high * n))
+  return { low, high, perHead: cost(1), total: cost(people), fixed: Boolean(prices) }
 }
 
 export function priceTier({ low, high }: { low: number; high: number }) {

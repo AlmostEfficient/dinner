@@ -30,6 +30,7 @@ const publicRestaurants = RESTAURANTS.map((restaurant) => ({
   groups: restaurant.group,
   byo: restaurant.byo ?? "Check with the restaurant",
   email: restaurant.email,
+  groupUrl: restaurant.groupUrl,
   phone: restaurant.phone,
   notes: restaurant.notes,
 }));

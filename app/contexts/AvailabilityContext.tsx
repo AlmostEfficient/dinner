@@ -1,11 +1,10 @@
 'use client'
 
-import { createContext, useContext, ReactNode, useState, useEffect, useRef } from 'react'
+import { createContext, useContext, ReactNode, useState, useEffect, useCallback } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { parseISO, isValid as isValidDateFns, format as formatDate, getDay } from 'date-fns'
 import { RestaurantDinnerAvailability } from '@/app/types/availability'
-import { RESTAURANTS } from '@/app/const/restaurants'
-import { MinimalBookingAvailabilityResponse } from '@/app/types/api'
+import { createAvailabilityLoader } from '@/lib/clientAvailability'
 import { getNextSaturday } from '@/lib/utils'
 import { getCookie, setCookie } from 'cookies-next'
 
@@ -28,6 +27,8 @@ interface AvailabilityContextType {
   setDate: (date: string) => void
   numPeople: number
   setNumPeople: (num: number) => void
+  preferredTime: string
+  setPreferredTime: (time: string) => void
   dinnerOnly: boolean
   setDinnerOnly: (isDinner: boolean) => void
   isLoading: boolean
@@ -67,12 +68,12 @@ export function AvailabilityProvider({ children }: { children: ReactNode }) {
 
   const getInitialDateFromUrl = () => {
     const slug = pathname?.slice(1).toLowerCase()
-    if (slug && weekdaySlugs[slug] !== undefined) {
+    if (!searchParams.has('date') && slug && weekdaySlugs[slug] !== undefined) {
       return computeNextWeekday(weekdaySlugs[slug])
     }
 
     const queryDate = searchParams.get('date')
-    if (queryDate) {
+    if (queryDate && /^\d{4}-\d{2}-\d{2}$/.test(queryDate)) {
       const parsed = parseISO(queryDate)
       if (isValidDateFns(parsed)) {
         return queryDate
@@ -88,27 +89,21 @@ export function AvailabilityProvider({ children }: { children: ReactNode }) {
     const parsed = param ? parseInt(param, 10) : NaN
     return Number.isFinite(parsed) && parsed > 0 ? parsed : 2
   })
-  const [debouncedNumPeople, setDebouncedNumPeople] = useState<number>(() => {
-    const param = searchParams.get('numPeople')
-    const parsed = param ? parseInt(param, 10) : NaN
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : 2
+  const [debouncedNumPeople, setDebouncedNumPeople] = useState(numPeople)
+  const [dinnerOnly, setDinnerOnly] = useState(searchParams.get('meal') !== 'all')
+  const [preferredTime, setPreferredTime] = useState(() => {
+    const time = searchParams.get('time') ?? ''
+    return /^(0[7-9]|1[0-9]|2[0-3]):(00|15|30|45)$/.test(time) && (!dinnerOnly || time >= '16:00')
+      ? time
+      : ''
   })
-  const [dinnerOnly, setDinnerOnly] = useState(true)
+  const [loadedKey, setLoadedKey] = useState('')
   const [results, setResults] = useState<RestaurantDinnerAvailability[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const CACHE_TTL_MS = 5 * 60 * 1000
-  const activeRequestIdRef = useRef(0)
-  const activeAbortControllerRef = useRef<AbortController | null>(null)
-  const availabilityCacheRef = useRef<
-    Map<
-      string,
-      {
-        timestamp: number
-        result: RestaurantDinnerAvailability
-      }
-    >
-  >(new Map())
+  const [loader] = useState(createAvailabilityLoader)
+
+  useEffect(() => loader.cancel, [loader])
 
   useEffect(() => {
     const slug = pathname?.slice(1).toLowerCase()
@@ -122,9 +117,11 @@ export function AvailabilityProvider({ children }: { children: ReactNode }) {
     if (includeDate) params.set('date', date)
     if (includeNum) params.set('numPeople', numPeople.toString())
 
+    if (preferredTime) params.set('time', preferredTime)
+    if (!dinnerOnly) params.set('meal', 'all')
     const search = params.toString()
     router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false })
-  }, [date, numPeople, pathname, router])
+  }, [date, numPeople, pathname, router, preferredTime, dinnerOnly])
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedNumPeople(numPeople), 250)
@@ -133,138 +130,31 @@ export function AvailabilityProvider({ children }: { children: ReactNode }) {
 
   const [favorites, setFavorites] = useState<string[]>(() => getFavoritesFromCookie())
 
-  const fetchSingleRestaurant = async (
-    restaurant: typeof RESTAURANTS[0],
-    signal: AbortSignal
-  ): Promise<RestaurantDinnerAvailability | null> => {
-    try {
-      const cacheKey = `${restaurant.id}-${date}-${numPeople}`
-      const cached = availabilityCacheRef.current.get(cacheKey)
-      const now = Date.now()
-      if (cached && now - cached.timestamp < CACHE_TTL_MS) {
-        return cached.result
-      }
-
-      const res = await fetch(
-        `/api/getAvailability?venueId=${restaurant.id}&date=${date}&numPeople=${numPeople}`,
-        { signal }
-      )
-      if (!res.ok) {
-        throw new Error(`API Error ${res.status} for ${restaurant.name}`)
-      }
-      const data: MinimalBookingAvailabilityResponse = await res.json()
-
-      const freshResult = {
-        restaurantId: restaurant.id,
-        restaurantName: restaurant.name,
-        services: data.services?.length ? data.services : null,
-        error: null,
-      }
-      availabilityCacheRef.current.set(cacheKey, { timestamp: now, result: freshResult })
-      return freshResult
-    } catch (err) {
-      if (signal.aborted) {
-        return null
-      }
-      console.error(`Failed to fetch ${restaurant.name}:`, err)
-      return {
-        restaurantId: restaurant.id,
-        restaurantName: restaurant.name,
-        services: null,
-        error: err instanceof Error ? err.message : 'Unknown fetch error',
-      }
-    }
-  }
-
-  const toggleFavorite = (restaurantId: string) => {
-    setFavorites(prev => {
+  const toggleFavorite = useCallback((restaurantId: string) => {
+    setFavorites((prev) => {
       const next = prev.includes(restaurantId)
-        ? prev.filter(id => id !== restaurantId)
+        ? prev.filter((id) => id !== restaurantId)
         : [...prev, restaurantId]
       setCookie(COOKIE_NAME, JSON.stringify(next))
       return next
     })
-  }
+  }, [])
 
   const fetchAvailability = async () => {
-    const requestId = activeRequestIdRef.current + 1
-    activeRequestIdRef.current = requestId
-
-    activeAbortControllerRef.current?.abort()
-    const controller = new AbortController()
-    activeAbortControllerRef.current = controller
-
-    setIsLoading(true)
     setError(null)
-    setResults([])
-
     const currentFavorites = getFavoritesFromCookie()
     setFavorites(currentFavorites)
 
-    const sortedRestaurants = [...RESTAURANTS].sort((a, b) => {
-      const aIsFavorite = currentFavorites.includes(a.id)
-      const bIsFavorite = currentFavorites.includes(b.id)
-      if (aIsFavorite && !bIsFavorite) return -1
-      if (!aIsFavorite && bIsFavorite) return 1
-      return 0
-    })
-
-    if (sortedRestaurants.length === 0) {
-      setIsLoading(false)
-      return
-    }
-
     try {
-      const CONCURRENCY = 3
-      const jitterMs = 30
-      const total = sortedRestaurants.length
-      let launched = 0
-      let active = 0
-      const resultsMap = new Map<string, RestaurantDinnerAvailability>()
-
-      const launchNext = () => {
-        if (activeRequestIdRef.current !== requestId) return
-        if (launched >= total) {
-          if (active === 0) {
-            setIsLoading(false)
-          }
-          return
-        }
-
-        const restaurant = sortedRestaurants[launched++]
-        active += 1
-
-        fetchSingleRestaurant(restaurant, controller.signal)
-          .then(result => {
-            if (result && activeRequestIdRef.current === requestId) {
-              resultsMap.set(result.restaurantId, result)
-              const ordered = sortedRestaurants
-                .map(r => resultsMap.get(r.id))
-                .filter((r): r is RestaurantDinnerAvailability => !!r)
-              setResults(ordered)
-            }
-          })
-          .finally(() => {
-            active -= 1
-            if (activeRequestIdRef.current !== requestId) return
-            if (launched < total) {
-              setTimeout(launchNext, jitterMs)
-            } else if (active === 0) {
-              setIsLoading(false)
-            }
-          })
-      }
-
-      const initial = Math.min(CONCURRENCY, total)
-      for (let i = 0; i < initial; i += 1) {
-        launchNext()
-      }
+      await loader.load(date, numPeople, currentFavorites, (ordered, loading) => {
+        setLoadedKey(date + '/' + numPeople)
+        setResults(ordered)
+        setIsLoading(loading)
+      })
     } catch (err) {
-      console.error("An unexpected error occurred during fetchAvailability:", err)
-      if (activeRequestIdRef.current === requestId) {
-        setError('An unexpected error occurred while fetching availability.')
-        setIsLoading(false)
-      }
+      console.error('An unexpected error occurred during fetchAvailability:', err)
+      setError('An unexpected error occurred while fetching availability.')
+      setIsLoading(false)
     }
   }
 
@@ -274,7 +164,7 @@ export function AvailabilityProvider({ children }: { children: ReactNode }) {
   }, [date, debouncedNumPeople])
 
   return (
-    <AvailabilityContext.Provider 
+    <AvailabilityContext.Provider
       value={{
         searchTerm,
         setSearchTerm,
@@ -282,14 +172,16 @@ export function AvailabilityProvider({ children }: { children: ReactNode }) {
         setDate,
         numPeople,
         setNumPeople,
+        preferredTime,
+        setPreferredTime,
         dinnerOnly,
         setDinnerOnly,
-        isLoading,
+        isLoading: isLoading || loadedKey !== date + '/' + numPeople,
         error,
-        results,
+        results: loadedKey === date + '/' + numPeople ? results : [],
         fetchAvailability,
         favorites,
-        toggleFavorite
+        toggleFavorite,
       }}
     >
       {children}
@@ -303,4 +195,4 @@ export function useAvailability() {
     throw new Error('useAvailability must be used within an AvailabilityProvider')
   }
   return context
-} 
+}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import DynamicFavicon from "@/components/DynamicFavicon";
@@ -7,30 +7,45 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 
 const inter = Inter({ subsets: ["latin"] });
 
-// List of food emojis
-const FOOD_EMOJIS = ["🍕", "🍔", "🍟", "🌭", "🍿", "🧂", "🥓", "🥚", "🍳", "🧇", "🥞", "🧈", "🍞", "🥐", "🥨", "🥯", "🥖", "🧀", "🥗", "🥙", "🥪", "🌮", "🌯", "🫔", "🥫", "🍖", "🍗", "🥩", "🍠", "🥟", "🍤", "🍚", "🍜", "🍲", "🍥", "🍙", "🍘", "🍢", "🍣", "🍱", "🥡", "🦪", "🍦", "🍧", "🍨", "🍩", "🍪", "🎂", "🍰", "🧁", "🥧", "🍫", "🍬", "🍭", "🍮", "🍯", "🍼", "☕", "🍵", "🍶", "🍾", "🍷", "🍸", "🍹", "🍺", "🍻", "🥂", "🥃", "🥤", "🧋", "🧃", "🧉", "🧊", "🥢", "🍽️", "🍴", "🥄", "🏺"];
+const title = "dinner time";
+const description = "who’s got a table in auckland? pick a night, tell me how many and see who can fit you in.";
+const origin = "https://dinner.raza.lol/";
+const image = {
+  url: new URL("/og.png", origin).href,
+  width: 1200,
+  height: 630,
+  alt: "dinner time with pizza, an orange spritz, pasta, tiramisu and ramen",
+};
 
-// Function to generate metadata dynamically
-export async function generateMetadata(): Promise<Metadata> {
-  // Set a default emoji (e.g., the first one)
-  const defaultEmoji = FOOD_EMOJIS[0]; 
-  const svg = `<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>${defaultEmoji}</text></svg>`;
-  const dataUri = `data:image/svg+xml,${svg}`;
+export const viewport: Viewport = { themeColor: "#fdfbf3" };
 
-  return {
-    title: "dinner time",
-    description: "can i get uhhhh... dinner reservation?",
-    alternates: {
-      canonical: "https://dinner.raza.lol",
-      types: {
-        "text/markdown": "/index.md",
-      },
-    },
-    icons: {
-      icon: dataUri, // Set the default emoji data URI as the initial icon
-    },
-  };
-}
+export const metadata: Metadata = {
+  metadataBase: new URL(origin),
+  title,
+  description,
+  applicationName: title,
+  authors: [{ name: "Raza" }],
+  robots: { index: true, follow: true },
+  alternates: { canonical: origin, types: { "text/markdown": "/index.md" } },
+  icons: {
+    icon: "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍕</text></svg>",
+  },
+  openGraph: {
+    type: "website",
+    siteName: title,
+    locale: "en_NZ",
+    url: origin,
+    title,
+    description,
+    images: [image],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: [image],
+  },
+};
 
 export default function RootLayout({
   children,

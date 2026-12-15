@@ -11,7 +11,7 @@ export function GET() {
       `- ${restaurant.name} (venue ID ${restaurant.id}), ${booking}`,
       `Estimated food per person NZD ${restaurant.food.join("–")} before drinks.`,
       restaurant.group, restaurant.notes, `BYO · ${restaurant.byo ?? "Confirm with venue"}.`,
-      restaurant.email, restaurant.phone,
+      restaurant.groupUrl, restaurant.email, restaurant.phone,
     ].filter(Boolean).join(" ");
   }).join("\n");
 

@@ -1,6 +1,6 @@
 const DOC = `# dinner time public API
 
-The public API checks live availability through Now Book It, ResDiary and SevenRooms for the restaurants supported by dinner time. It is read-only and does not make reservations.
+The public API checks live availability through Now Book It, ResDiary, TableBuzz and SevenRooms for the restaurants supported by dinner time. It is read-only and does not make reservations.
 
 ## availability
 

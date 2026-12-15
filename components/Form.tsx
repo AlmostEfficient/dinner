@@ -1,28 +1,10 @@
 'use client'
 
-import { FormEvent, useRef, useMemo, useState, useEffect } from 'react'
-import { Switch } from "@/components/ui/switch"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { useState } from 'react'
+import { Minus, Plus, Search, UsersRound } from 'lucide-react'
+import { Switch } from '@/components/ui/switch'
 import { useAvailability } from '@/app/contexts/AvailabilityContext'
-import { format, startOfWeek, isSameDay, nextSaturday, startOfToday, parseISO, addDays } from 'date-fns'
-import { WeeklyCalendar } from './WeeklyCalendar'
-
-// Helper to get initial date (either from context or next Saturday)
-const getInitialDate = (contextDate: string | null | undefined): Date => {
-  try {
-    if (contextDate) {
-      const parsedDate = parseISO(contextDate); // Expects 'yyyy-MM-dd'
-      if (!isNaN(parsedDate.getTime())) {
-        return parsedDate;
-      }
-    }
-  } catch (error) {
-    console.error("Error parsing date from context:", error);
-  }
-  return nextSaturday(startOfToday());
-};
+import { DiningPicker } from './DiningPicker'
 
 export function AvailabilitySearchForm() {
   const {
@@ -34,113 +16,85 @@ export function AvailabilitySearchForm() {
     setNumPeople,
     dinnerOnly,
     setDinnerOnly,
-    isLoading,
-    fetchAvailability
+    preferredTime,
+    setPreferredTime,
   } = useAvailability()
-
-  // Store the initial date used for generating the calendar weeks
-  const initialCalendarDate = useMemo(() => getInitialDate(date), []); // Use empty dependency array so it only runs once
-
-  // Local state for the calendar's selected Date object, initialized based on context or default
-  const [localSelectedDate, setLocalSelectedDate] = useState<Date>(initialCalendarDate);
-
-  // Update context date string when localSelectedDate changes
-  useEffect(() => {
-    const formattedDate = format(localSelectedDate, 'yyyy-MM-dd');
-    if (formattedDate !== date) {
-      setDate(formattedDate);
-    }
-  }, [localSelectedDate, setDate, date]);
-
-  const handleDateSelect = (selectedDay: Date) => {
-    setLocalSelectedDate(selectedDay);
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    await fetchAvailability()
-  }
+  const [editing, setEditing] = useState<string | null>(null)
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-sm mb-8 p-4 bg-card rounded-lg shadow-md space-y-4">
-      <div>
-        <Label htmlFor="restaurantSearch" className="block text-sm font-medium mb-1">
-          Where?
-        </Label>
-        <Input
-          type="text"
-          id="restaurantSearch"
-          placeholder="e.g., Elmo's, Gemmayze..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full"
-        />
-      </div>
-
-      <div>
-        <Label className="block text-sm font-medium mb-2">
-          When?
-        </Label>
-        <WeeklyCalendar
-          initialDate={initialCalendarDate}
-          selectedDate={localSelectedDate}
-          onDateSelect={handleDateSelect}
-        />
-      </div>
-
-      <div>
-        <Label htmlFor="numPeople" className="block text-sm font-medium mb-1">
-          How many?
-        </Label>
-        <div className="flex items-center space-x-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => setNumPeople(Math.max(1, numPeople - 1))}
-            aria-label="Decrease number of people"
-          >
-            -
-          </Button>
-          <Input
-            type="number"
-            id="numPeople"
-            value={numPeople}
-            onChange={(e) => setNumPeople(parseInt(e.target.value, 10) || 1)}
-            min="1"
-            required
-            className="w-full text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+    <div className="sticky top-0 z-10 bg-background py-3">
+      <div className="mx-auto max-w-[620px]">
+        <div className="search-controls">
+          <DiningPicker kind="date" value={date} onChange={setDate} dinnerOnly={dinnerOnly} />
+          <div className="guest-stepper flex min-w-0 items-center justify-center">
+            <button
+              type="button"
+              aria-label="Decrease number of people"
+              disabled={numPeople <= 1}
+              onClick={() => setNumPeople(numPeople - 1)}
+            >
+              <Minus size={16} />
+            </button>
+            <label className="inline-flex items-center justify-center gap-1">
+              <UsersRound size={16} className="guest-icon" />
+              <input
+                aria-label="Guests"
+                type="text"
+                inputMode="numeric"
+                className="w-[3ch] text-center text-base tabular-nums"
+                value={editing ?? numPeople}
+                onFocus={(e) => e.currentTarget.select()}
+                onBlur={() => setEditing(null)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.currentTarget.blur()
+                }}
+                onChange={(e) => {
+                  const next = e.target.value
+                  if (!/^\d{0,3}$/.test(next)) return
+                  setEditing(next)
+                  if (Number(next) > 0) setNumPeople(Number(next))
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              aria-label="Increase number of people"
+              onClick={() => setNumPeople(numPeople + 1)}
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+          <DiningPicker
+            kind="time"
+            value={preferredTime}
+            onChange={setPreferredTime}
+            dinnerOnly={dinnerOnly}
           />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => setNumPeople(numPeople + 1)}
-            aria-label="Increase number of people"
-          >
-            +
-          </Button>
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-foreground/5 px-3 focus-within:ring-2 focus-within:ring-primary">
+            <Search size={17} className="shrink-0 text-muted-foreground" />
+            <input
+              type="search"
+              className="h-10 min-w-0 flex-1 outline-none placeholder:text-sm placeholder:text-muted-foreground"
+              aria-label="Search restaurants"
+              placeholder="Restaurants"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+            Dinner only
+            <Switch
+              checked={dinnerOnly}
+              onCheckedChange={(checked) => {
+                if (checked && preferredTime < '16:00') setPreferredTime('')
+                setDinnerOnly(checked)
+              }}
+            />
+          </label>
         </div>
       </div>
-
-      <div className="flex items-center justify-between">
-        <Label htmlFor="dinner-only" className="text-sm font-medium">
-          Show only dinner
-        </Label>
-        <Switch
-          id="dinner-only"
-          checked={dinnerOnly}
-          onCheckedChange={setDinnerOnly}
-        />
-      </div>
-
-      <Button
-        type="submit"
-        disabled={isLoading || !date}
-        className="w-full"
-      >
-        {isLoading ? 'uhh...' : 'let\'s go'}
-      </Button>
-    </form>
+    </div>
   )
 }

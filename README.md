@@ -12,7 +12,7 @@ Run the detector on the official booking page. Replace the example date with a f
 bun scripts/detect-booking.ts --verify=2027-02-05 https://www.onslow.nz/reservations/
 ```
 
-The detector looks for Now Book It, SevenRooms and ResDiary links or embeds, then follows one level of local booking links. Verification requests a schedule for two. Zero times can mean a closed or fully booked day. Check the venue identity and a known open date before adding it. For widgets rendered entirely by JavaScript, pass the direct booking link.
+The detector looks for Now Book It, SevenRooms, TableBuzz and ResDiary links or embeds, then follows one level of local booking links. Verification requests a schedule for two. Zero times can mean a closed or fully booked day. Check the venue identity and a known open date before adding it. For widgets rendered entirely by JavaScript, pass the direct booking link.
 
 Add the venue to `app/const/restaurants.ts`. Keep the ID stable if the provider changes so existing favourites and API links keep working. Now Book It uses its numeric venue ID. Other providers use a separate providerId.
 

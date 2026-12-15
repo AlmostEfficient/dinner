@@ -1,3 +1,4 @@
+import { getTableBuzzAvailability } from '../lib/providers/tablebuzz'
 import { getNowBookItAvailability } from '../lib/providers/nowbookit'
 import { getResDiaryAvailability } from '../lib/providers/resdiary'
 import { getSevenRoomsAvailability } from '../lib/providers/sevenrooms'
@@ -5,6 +6,7 @@ import { getSevenRoomsAvailability } from '../lib/providers/sevenrooms'
 type BookingCandidate =
   | { provider: 'nowbookit'; id: string; url: string }
   | { provider: 'resdiary'; id: string; themeId: string; url: string }
+  | { provider: 'tablebuzz'; id: string; url: string }
   | { provider: 'sevenrooms'; id: string; url: string }
 
 function identifyBookingUrl(url: URL): BookingCandidate | undefined {
@@ -24,6 +26,13 @@ function identifyBookingUrl(url: URL): BookingCandidate | undefined {
     const [, , id, themeId] = segments
     if (/^[\w-]+$/.test(id ?? '') && /^\d+$/.test(themeId ?? '')) {
       return { provider: 'resdiary', id, themeId, url: url.href }
+    }
+  }
+
+  if (host === 'book.tablebuzz.com' && path[0] === 'reservations') {
+    const id = url.searchParams.get('restaurantId')
+    if (id && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id)) {
+      return { provider: 'tablebuzz', id, url: url.href }
     }
   }
 
@@ -68,6 +77,21 @@ async function detectBookingPage(input: string, followLinks = true): Promise<Boo
       if (!discovered.has(key)) discovered.set(key, candidate)
     }
   }
+  if (html.includes('book.tablebuzz.com')) {
+    for (const [, id] of html.matchAll(/data-restaurant-id=["']([a-f0-9-]+)["']/gi)) {
+      const candidate = identifyBookingUrl(new URL(`https://book.tablebuzz.com/reservations?restaurantId=${id}`))
+      if (candidate) discovered.set(`tablebuzz:${candidate.id}`, candidate)
+    }
+  }
+  // Older ResHub embeds redirect to TableBuzz using a venue name.
+  if (!discovered.size && html.includes('book.reshub.co.nz')) {
+    const id = html.match(/data-restaurant=["']([\w-]+)["']/i)?.[1]
+    if (id) {
+      const res = await fetch(`https://book.reshub.co.nz/?est=${id}`, { signal: AbortSignal.timeout(8_000) })
+      const candidate = identifyBookingUrl(new URL(res.url))
+      if (candidate) return [candidate]
+    }
+  }
   // Some venues have a booking landing page before the actual widget.
   if (!discovered.size && followLinks) {
     const links = new Set<string>()
@@ -98,7 +122,9 @@ async function verifyCandidate(candidate: BookingCandidate, date: string) {
         ? await getNowBookItAvailability(candidate.id, date, 2)
         : candidate.provider === 'resdiary'
           ? await getResDiaryAvailability(date, 2, candidate.id)
-          : await getSevenRoomsAvailability(candidate.id, date, 2)
+          : candidate.provider === 'tablebuzz'
+            ? await getTableBuzzAvailability(candidate.id, date, 2)
+            : await getSevenRoomsAvailability(candidate.id, date, 2)
     return {
       ...candidate,
       verified: true,

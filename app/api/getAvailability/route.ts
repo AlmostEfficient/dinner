@@ -3,6 +3,7 @@ import type * as types from '@/app/types/api'
 import { RESTAURANTS, bookingAdvice, dinnerWalkIn } from '@/app/const/restaurants'
 import { getNowBookItAvailability } from '@/lib/providers/nowbookit'
 import { getResDiaryAvailability } from '@/lib/providers/resdiary'
+import { getTableBuzzAvailability } from '@/lib/providers/tablebuzz'
 import { getSevenRoomsAvailability } from '@/lib/providers/sevenrooms'
 
 // Define mock data
@@ -46,8 +47,8 @@ export async function GET(request: NextRequest) {
   }
   const advice = bookingAdvice(restaurant, date, people)
   if (advice) {
-    const { email, phone } = restaurant
-    return NextResponse.json({ services: [], contact: { group: advice, email, phone } })
+    const { email, phone, groupUrl } = restaurant
+    return NextResponse.json({ services: [], contact: { group: advice, email, phone, groupUrl } })
   }
   if (process.env.MOCK_API_ENABLED === 'true') return NextResponse.json(mockAvailabilityData)
 
@@ -65,6 +66,8 @@ export async function GET(request: NextRequest) {
       }
       case 'sevenrooms':
         return NextResponse.json(await getSevenRoomsAvailability(restaurant.providerId, date, people))
+      case 'tablebuzz':
+        return NextResponse.json(await getTableBuzzAvailability(restaurant.providerId, date, people))
       case 'resdiary':
         return NextResponse.json(await getResDiaryAvailability(date, people, restaurant.providerId))
     }

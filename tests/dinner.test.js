@@ -17,6 +17,7 @@ test('catalogue IDs are unique and every direct booking has contact details', as
     expect(r.email || r.phone).toBeTruthy()
     const data = await (await request(r.id, r.contactFrom)).json()
     expect(data.contact.group).toBe(r.group)
+    expect(data.contact.groupUrl).toBe(r.groupUrl)
     expect(data.services).toEqual([])
   }
   expect((await request('unsupported', 4)).status).toBe(400)
@@ -32,6 +33,7 @@ test('group rules respect weekday and party size', () => {
   expect(dinnerWalkIn(venue('Beau'), date, 7)).toBe(false)
   expect(foodBudget(venue('Ooh-fa'), 7).total).toBe('$525')
   expect(foodBudget(venue('Ooh-fa'), 6).fixed).toBe(false)
+  expect(foodBudget(venue('Gemmayze Street'), 14).total).toBe('$1,540')
 })
 
 test('dinner includes named rooms and group dining, and only evening slots for all-day services', () => {
@@ -64,5 +66,74 @@ test('group cards render prices and contact actions even without online slots', 
   expect(html).toContain('tel:+6492668368')
   expect(html).toContain('sms:+642109013352')
   expect(html).toContain('Set menu $85 pp')
-  expect(html).toContain('NZ$680 before drinks')
+  expect(html).toContain('NZ$680')
+  expect(html).toContain('8 guests · before drinks')
+})
+
+test('preferred dinner previews show the closest three distinct times in chronological order', async () => {
+  const { timeSummary, clockLabel, minutes } = await import('../lib/diningTimes')
+  const slot = (time, onlySharedTablesRemain = false) => ({ time, name: time, onlySharedTablesRemain })
+  const services = [
+    {
+      name: 'Dinner',
+      times: [slot('17:30'), slot('2026-12-18T19:00:00', true), slot('20:00'), slot('21:30')],
+    },
+    { name: 'Bar', times: [slot('19:00'), slot('18:45', true)] },
+  ]
+  const summary = timeSummary(services, '19:15', true)
+  expect(summary.distance).toBe(15)
+  expect(summary.preview.map((t) => t.time)).toEqual(['18:45', '19:00', '20:00'])
+  expect(summary.preview[0].onlySharedTablesRemain).toBe(true)
+  expect(summary.preview[1].onlySharedTablesRemain).toBe(false)
+  expect(summary.more).toBe(2)
+  expect(timeSummary(services, '', true).distance).toBe(0)
+  expect(timeSummary(services, '', false).preview[0].time).toBe('17:30')
+  expect(clockLabel(minutes('12:15'))).toBe('12:15pm')
+})
+
+test('booking links carry the search details supported by each venue', async () => {
+  const { bookingLink } = await import('../lib/bookingLink')
+  for (const v of RESTAURANTS) {
+    const link = new URL(bookingLink(v, date, 4, date + 'T18:45:00'))
+    if (v.id === 'gojo') {
+      expect(link.href).toBe(v.url)
+      continue
+    }
+    const size = { tablebuzz: 'covers', nowbookit: 'covers', sevenrooms: 'party_size', resdiary: 'partySize' }[v.provider]
+    const time = v.provider === 'sevenrooms' ? 'start_time' : 'time'
+    expect(link.searchParams.get(size)).toBe('4')
+    expect(link.searchParams.get('date')).toBe(date)
+    if (v.provider === 'tablebuzz') {
+      expect(link.hostname).toBe('book.tablebuzz.com')
+      expect(link.searchParams.get('restaurantId')).toBe(v.providerId)
+      continue
+    }
+    expect(link.searchParams.get(time)).toBe('18:45')
+    expect(new URL(bookingLink(v, date, 4, '')).searchParams.has(time)).toBe(false)
+    if (v.provider === 'nowbookit') {
+      expect(link.searchParams.get('accountid')).toMatch(/^[a-f0-9-]{36}$/)
+      expect(link.searchParams.get('venueid')).toBe(v.id)
+    } else expect(link.pathname).toContain(v.providerId)
+  }
+})
+
+test('TableBuzz preserves Auckland dinner times across UTC offsets', async () => {
+  const original = globalThis.fetch
+  try {
+    globalThis.fetch = async (url, options) => {
+      expect(url).toBe('https://book.tablebuzz.com/api/availability/check')
+      expect(JSON.parse(options.body)).toEqual({
+        restaurantId: venue('Java').providerId, date, partySize: 2,
+      })
+      return Response.json({ data: { date, partySize: 2, times: [
+        { time: date + 'T12:00:00+13:00' },
+        { time: date + 'T18:45:00+13:00' },
+        { time: '2026-12-19T18:30:00+13:00' },
+      ] } })
+    }
+    const result = await (await request('java', 2)).json()
+    expect(dinnerServices(result.services).flatMap(s => s.times.map(t => t.time))).toEqual(['18:45'])
+  } finally {
+    globalThis.fetch = original
+  }
 })
