@@ -11,10 +11,10 @@ const title = "dinner time";
 const description = "who’s got a table in auckland? pick a night, tell me how many and see who can fit you in.";
 const origin = "https://dinner.raza.lol/";
 const image = {
-  url: new URL("/og.png", origin).href,
+  url: new URL("/og.png?v=2", origin).href,
   width: 1200,
   height: 630,
-  alt: "dinner time with pizza, an orange spritz, pasta, tiramisu and ramen",
+  alt: "dinner time — who’s got a table in auckland?",
 };
 
 export const viewport: Viewport = { themeColor: "#fdfbf3" };
